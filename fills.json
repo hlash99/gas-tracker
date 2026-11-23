@@ -855,6 +855,14 @@
    "gallons": 13.32,
    "car": "Volvo",
    "note": "From pump photo · 13.32 gal for $75.92 (~$5.70/gal) · odometer 37,196 mi · not yet matched to a Monarch charge"
+  },
+  {
+   "date": "2026-11-22",
+   "station": "Unknown",
+   "amount": 86.57,
+   "gallons": 14.194,
+   "car": "Volvo",
+   "note": "From pump photo · 14.194 gal for $86.57 (~$6.10/gal) · odometer 37,714 mi · not yet matched to a Monarch charge"
   }
  ]
 }
