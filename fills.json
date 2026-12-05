@@ -863,6 +863,21 @@
    "gallons": 14.194,
    "car": "Volvo",
    "note": "From pump photo · 14.194 gal for $86.57 (~$6.10/gal) · odometer 37,714 mi · not yet matched to a Monarch charge"
+  },
+  {
+   "date": "2026-11-29",
+   "station": "ExxonMobil",
+   "amount": 78.96,
+   "car": "Porsche",
+   "note": "Confirmed · two pump charges ($38.61 + $40.35) · Redwood City"
+  },
+  {
+   "date": "2026-12-05",
+   "station": "Unknown",
+   "amount": 82.11,
+   "gallons": 13.246,
+   "car": "Volvo",
+   "note": "From pump photo · 13.246 gal for $82.11 (~$6.20/gal) · odometer 38,188 mi · not yet matched to a Monarch charge"
   }
  ]
 }
