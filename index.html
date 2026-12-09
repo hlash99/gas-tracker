@@ -68,6 +68,11 @@
   .hero h2{margin:0;font-size:1.6rem;font-weight:850;letter-spacing:-.025em;line-height:1.2;display:block}
   .hero h2::after{display:none}
   .hero p.sub{margin-top:10px}
+  .hero .eyebrow{margin:0 0 4px;font-size:.72rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+  .hero h2.headnum{font-size:2.6rem;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;
+    background:linear-gradient(135deg,#fff 10%,var(--acc3) 50%,var(--accent) 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .hero .vs{margin:6px 0 0;font-size:.92rem;color:#d4deea}
+  .hero .vs b{color:var(--ink)}
   .ring{flex:none;width:108px;height:108px;position:relative}
   .ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
   .ring .trk{fill:none;stroke:rgba(255,255,255,.08);stroke-width:9}
@@ -156,6 +161,7 @@
     h2{font-size:1.02rem;margin-top:32px}
     .hero{padding:18px 16px;border-radius:18px}
     .hero h2{font-size:1.25rem}
+    .hero h2.headnum{font-size:2.15rem}
     .hero-top{gap:12px}
     .ring{width:84px;height:84px}
     .ring .mid b{font-size:1.12rem}
@@ -184,7 +190,7 @@
 <div class="wrap">
   <section class="hero" id="hero">
   <div class="hero-top">
-    <div><h2>Is the Volvo using less gas?</h2></div>
+    <div><p class="eyebrow">Volvo · gas per 30 days</p><h2 class="headnum"><span id="heroNum">—</span></h2><p class="vs" id="heroVs"></p></div>
     <div class="ring" id="ring" aria-hidden="true">
       <svg viewBox="0 0 108 108"><defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd34d"/><stop offset=".5" stop-color="#ffb43a"/><stop offset="1" stop-color="#ff7a2f"/></linearGradient></defs>
         <circle class="trk" cx="54" cy="54" r="46"/><circle class="arc" id="ringarc" cx="54" cy="54" r="46"/></svg>
@@ -317,6 +323,9 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
     ...(H&&H.since_volvo?[{l:"All cars, gas per 30 days",v:H.since_volvo.gal30.toFixed(1)+" gal",s:`${fmt0(H.since_volvo.usd30)} paid`+(H.change_vs_year_ago!=null?` · ${pct(H.change_vs_year_ago)} vs same dates last year`:"")}]:[]),
   ].map(k=>`<div class="kpi"><div class="l">${k.l}</div><div class="v${k.good?" good":""}">${k.v}</div><div class="s">${k.s}</div></div>`).join("");
   document.querySelectorAll("#kpis .kpi .v").forEach(el=>countText(el));
+  // headline: the Volvo's gallons per 30 days against the Mini's 12-month baseline
+  $("#heroNum").textContent=S.volvo_gal30.toFixed(1)+" gal"; countText($("#heroNum"),1400);
+  $("#heroVs").innerHTML=`vs <b>${S.mini12_gal30.toFixed(1)} gal</b> for the Mini · ${fmt0(S.volvo_gal30*S.today_premium)} vs ${fmt0(S.mini12_gal30*S.today_premium)} at today's price`;
   // ring: the Volvo's gallons as a share of the Mini's 12-month baseline (centre shows the same % change as the first tile)
   const share=S.volvo_gal30/S.mini12_gal30, rp=$("#ringpct");
   if(isFinite(share)){
