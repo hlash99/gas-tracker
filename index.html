@@ -3,99 +3,224 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#08101b">
 <title>Gas Tracker — Mini vs Volvo V60, plus the Porsche</title>
 <style>
   :root{
-    --bg:#ffffff;--surface:#f7f8fa;--line:#e6e8ec;--ink:#1a1d21;--muted:#6b7280;--accent:#185FA5;
-    --grid:#e1e0d9;--shadow:0 1px 3px rgba(0,0,0,.06);
+    --bg:#08101b;--surface:#111c2b;--line:rgba(255,255,255,.08);--ink:#eef4fc;--muted:#93a6ba;
+    --accent:#ffb43a;--acc2:#ff7a2f;--acc3:#ffd34d;--cool:#4f9bff;--up:#4ade80;--down:#f87171;
+    --grid:rgba(255,255,255,.07);--shadow:0 18px 50px -24px rgba(0,0,0,.7);
+    --glass:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.018));
   }
-  @media (prefers-color-scheme: dark){
-    :root{--bg:#14161a;--surface:#1c1f25;--line:#2a2e36;--ink:#e9ecf1;--muted:#9aa3af;--grid:#2c2c2a;--shadow:none;}
-  }
+  @property --ang{syntax:'<angle>';inherits:false;initial-value:0deg}
   *{box-sizing:border-box}
-  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-    background:var(--bg);color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased}
-  a{color:var(--accent);text-decoration:none}
+  html{-webkit-text-size-adjust:100%;text-size-adjust:100%;background:var(--bg);color-scheme:dark}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:transparent;color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+  a{color:var(--acc3);text-decoration:none}
   a:hover{text-decoration:underline}
-  .wrap{max-width:1040px;margin:0 auto;padding:0 18px 60px}
-  header.top{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line);
-    padding:12px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-  header.top h1{font-size:16px;margin:0;font-weight:600}
-  .crumb{font-size:13px;color:var(--muted)}
-  .crumb a{color:inherit}
-  .upd{font-size:12px;color:var(--muted)}
-  h2{font-size:20px;margin:34px 0 6px;font-weight:600}
-  p.sub{color:var(--muted);margin:4px 0 0;font-size:14px}
-  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-top:18px}
-  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
-  .kpi .l{font-size:12.5px;color:var(--muted)}
-  .kpi .v{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;margin-top:2px}
-  .kpi .v.good{color:#137a4f}
-  .kpi .s{font-size:12px;color:var(--muted);margin-top:2px}
-  .chartbox{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;margin-top:12px;box-shadow:var(--shadow);min-width:0}
+  /* slow-drifting aurora behind everything (transform-only, cheap on a phone) */
+  .aurora{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .aurora i{position:absolute;width:70vmax;height:70vmax;border-radius:50%;opacity:.55;will-change:transform}
+  .aurora i:nth-child(1){left:-25vmax;top:-30vmax;background:radial-gradient(circle,rgba(255,180,58,.28),transparent 62%);animation:drift1 26s ease-in-out infinite alternate}
+  .aurora i:nth-child(2){right:-30vmax;top:-20vmax;background:radial-gradient(circle,rgba(255,122,47,.24),transparent 62%);animation:drift2 32s ease-in-out infinite alternate}
+  .aurora i:nth-child(3){left:-10vmax;bottom:-40vmax;background:radial-gradient(circle,rgba(79,155,255,.18),transparent 62%);animation:drift3 38s ease-in-out infinite alternate}
+  @keyframes drift1{to{transform:translate(18vmax,22vmax) scale(1.15)}}
+  @keyframes drift2{to{transform:translate(-20vmax,26vmax) scale(.9)}}
+  @keyframes drift3{to{transform:translate(24vmax,-18vmax) scale(1.2)}}
+  .wrap{max-width:1040px;margin:0 auto;padding:0 20px 70px;position:relative}
+
+  /* ---- header ---- */
+  header.top{max-width:1040px;margin:0 auto;padding:28px 20px 4px}
+  header.top h1{font-size:2rem;margin:6px 0 0;font-weight:800;letter-spacing:-.025em;line-height:1.15}
+  header.top h1 .ico{display:inline-block;animation:bob 3.4s ease-in-out infinite;filter:drop-shadow(0 4px 14px rgba(255,180,58,.5))}
+  @keyframes bob{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-4px) rotate(6deg)}}
+  .grad{background:linear-gradient(92deg,#fff 0%,#ffe7b8 35%,var(--accent) 62%,var(--acc2) 100%);background-size:200% 100%;
+    -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent;animation:sheen 9s ease-in-out infinite alternate}
+  @keyframes sheen{to{background-position:100% 0}}
+  .crumb{font-size:.82rem;color:var(--muted)}
+  .crumb a{color:var(--muted);transition:color .12s}
+  .crumb a:hover{color:var(--accent);text-decoration:none}
+  .updated{display:inline-flex;align-items:center;gap:7px;margin-top:14px;font-size:.78rem;color:#c9d6e4;background:rgba(17,28,43,.7);
+    border:1px solid rgba(74,222,128,.22);border-radius:99px;padding:6px 13px;box-shadow:0 0 24px rgba(74,222,128,.08);max-width:100%}
+  .updated .pulse{flex:none;width:7px;height:7px;border-radius:99px;background:var(--up);animation:pulse 2.2s infinite}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(74,222,128,.45)}70%{box-shadow:0 0 0 7px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+  .upd{font-size:inherit;color:inherit;min-width:0}
+
+  h2{font-size:1.15rem;margin:38px 0 6px;font-weight:750;letter-spacing:-.01em;display:flex;align-items:center;gap:10px}
+  h2::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,180,58,.35),rgba(255,255,255,.06) 40%,transparent);margin-left:4px}
+  p.sub{color:var(--muted);margin:4px 0 0;font-size:.88rem}
+
+  /* ---- hero ---- */
+  .hero{margin:22px 0 8px;padding:22px;border-radius:22px;position:relative;overflow:hidden;
+    background:radial-gradient(500px 240px at 100% 0%,rgba(255,180,58,.20),transparent 65%),
+      radial-gradient(420px 220px at 0% 100%,rgba(79,155,255,.12),transparent 65%),
+      linear-gradient(140deg,#2a2213,#141a24 55%,#0c1624);
+    border:1px solid var(--line);box-shadow:0 20px 60px -20px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.02) inset}
+  .hero::before{content:'';position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;
+    background:conic-gradient(from var(--ang),transparent 0 62%,rgba(255,122,47,.9) 74%,rgba(255,211,77,.95) 80%,rgba(255,180,58,.6) 88%,transparent 96%);
+    -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;animation:spin 7s linear infinite}
+  @keyframes spin{to{--ang:360deg}}
+  .hero::after{content:'';position:absolute;inset:0;background:radial-gradient(420px 180px at 85% 0%,rgba(255,211,77,.07),transparent 70%);pointer-events:none}
+  .hero > *{position:relative;z-index:1}
+  .hero-top{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .hero-top > div:first-child{min-width:0;flex:1}
+  .hero h2{margin:0;font-size:1.6rem;font-weight:850;letter-spacing:-.025em;line-height:1.2;display:block}
+  .hero h2::after{display:none}
+  .hero p.sub{margin-top:10px}
+  .ring{flex:none;width:108px;height:108px;position:relative}
+  .ring svg{width:100%;height:100%;transform:rotate(-90deg);overflow:visible}
+  .ring .trk{fill:none;stroke:rgba(255,255,255,.08);stroke-width:9}
+  .ring .arc{fill:none;stroke:url(#ringgrad);stroke-width:9;stroke-linecap:round;stroke-dasharray:289;stroke-dashoffset:289;
+    transition:stroke-dashoffset 1.6s cubic-bezier(.2,.8,.2,1);filter:drop-shadow(0 0 6px rgba(255,180,58,.6))}
+  .ring .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+  .ring .mid b{font-size:1.45rem;font-weight:850;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+  .ring .mid b.good{color:var(--up);text-shadow:0 0 16px rgba(74,222,128,.4)}
+  .ring .mid > span{font-size:.58rem;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:700;margin-top:1px}
+
+  /* ---- KPI tiles ---- */
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:18px}
+  .kpi{background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));border:1px solid var(--line);border-radius:15px;
+    padding:12px 14px;position:relative;overflow:hidden;min-width:0;animation:pop .6s cubic-bezier(.2,.9,.3,1.25) both;transition:transform .2s,border-color .2s}
+  .kpi::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;background:linear-gradient(90deg,var(--accent),var(--acc2));opacity:.8}
+  .kpi:nth-child(2)::before{background:linear-gradient(90deg,var(--up),#3ec9c4)}
+  .kpi:nth-child(3)::before{background:linear-gradient(90deg,var(--cool),#8b7bff)}
+  .kpi:nth-child(4)::before{background:linear-gradient(90deg,#1baf7a,var(--acc3))}
+  .kpi:nth-child(5)::before{background:linear-gradient(90deg,var(--acc3),var(--acc2))}
+  .kpi:nth-child(6)::before{background:linear-gradient(90deg,#8b7bff,var(--cool))}
+  .kpi:nth-child(1){animation-delay:.05s}.kpi:nth-child(2){animation-delay:.1s}.kpi:nth-child(3){animation-delay:.15s}
+  .kpi:nth-child(4){animation-delay:.2s}.kpi:nth-child(5){animation-delay:.25s}.kpi:nth-child(6){animation-delay:.3s}
+  .kpi:hover{transform:translateY(-2px);border-color:rgba(255,255,255,.16)}
+  @keyframes pop{from{opacity:0;transform:translateY(10px) scale(.96)}to{opacity:1;transform:none}}
+  .kpi .l{font-size:.68rem;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:700;line-height:1.35}
+  .kpi .v{font-size:1.6rem;font-weight:850;font-variant-numeric:tabular-nums;margin-top:4px;letter-spacing:-.01em;color:#fff;text-shadow:0 0 18px rgba(255,180,58,.28)}
+  .kpi .v.good{color:var(--up);text-shadow:0 0 18px rgba(74,222,128,.38)}
+  .kpi .s{font-size:.74rem;color:var(--muted);margin-top:2px;overflow-wrap:anywhere}
+
+  /* ---- chart panels ---- */
+  .chartbox{background:var(--glass),rgba(17,28,43,.72);border:1px solid var(--line);border-radius:20px;padding:16px;margin-top:12px;box-shadow:var(--shadow);min-width:0;position:relative}
+  .chartbox::before{content:'';position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,211,77,.35),transparent);pointer-events:none}
   .chartwrap{position:relative;width:100%;min-width:0;height:300px}
   .chartwrap.short{height:220px}
-  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:2px 0 10px;font-size:12px;color:var(--muted)}
+  .nowdot{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:99px;background:var(--accent);pointer-events:none;display:none;z-index:2;
+    animation:ping 2s infinite}
+  @keyframes ping{0%{box-shadow:0 0 0 0 rgba(255,180,58,.65)}80%{box-shadow:0 0 0 14px rgba(255,180,58,0)}100%{box-shadow:0 0 0 0 rgba(255,180,58,0)}}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin:2px 0 10px;font-size:.76rem;color:var(--muted)}
   .legend span{display:inline-flex;align-items:center;gap:6px}
-  .legend .sw{width:11px;height:11px;border-radius:3px;flex:none}
-  .tnote{font-size:11.5px;color:var(--muted);margin:8px 2px 0;line-height:1.55}
+  .legend .sw{width:11px;height:11px;border-radius:4px;flex:none;box-shadow:0 0 8px rgba(255,255,255,.12)}
+  .tnote{font-size:.74rem;color:var(--muted);margin:10px 2px 0;line-height:1.55}
+
+  /* ---- fill log ---- */
   .chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 4px}
-  .chips button{border:1px solid var(--line);background:var(--surface);color:var(--muted);border-radius:20px;padding:4px 11px;font-size:12px;cursor:pointer}
-  .chips button.on{background:var(--accent);border-color:var(--accent);color:#fff}
-  .tablescroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;margin-top:8px}
+  .chips button{border:1px solid var(--line);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.02));color:var(--muted);
+    border-radius:99px;padding:5px 12px;font-size:.76rem;cursor:pointer;font-family:inherit;transition:color .15s,border-color .15s,transform .15s}
+  .chips button:hover{color:var(--ink);border-color:rgba(255,255,255,.2);transform:translateY(-1px)}
+  .chips button.on{background:linear-gradient(90deg,var(--accent),var(--acc2));border-color:transparent;color:#1d1204;font-weight:700;box-shadow:0 0 18px rgba(255,180,58,.35)}
+  .tablescroll{overflow-x:auto;border:1px solid var(--line);border-radius:16px;margin-top:8px;background:var(--glass),rgba(17,28,43,.72);box-shadow:var(--shadow);-webkit-overflow-scrolling:touch}
   table{width:100%;border-collapse:collapse;font-size:13px}
-  th,td{padding:7px 9px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  th,td{padding:8px 10px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+  tbody tr:last-child td{border-bottom:none}
   th:nth-child(-n+3),td:nth-child(-n+3),th:nth-child(n+7),td:nth-child(n+7){text-align:left}
   td.num{font-variant-numeric:tabular-nums}
-  thead th{background:var(--surface);font-weight:600;position:sticky;top:0}
-  tbody tr:hover td{background:rgba(0,0,0,.025)}
-  tr.dim td{opacity:.5}
+  thead th{background:#132033;font-weight:700;position:sticky;top:0;font-size:.66rem;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);z-index:1}
+  tbody tr{animation:rise .45s both;transition:background .2s}
+  tbody tr:nth-child(1){animation-delay:.02s}tbody tr:nth-child(2){animation-delay:.05s}tbody tr:nth-child(3){animation-delay:.08s}
+  tbody tr:nth-child(4){animation-delay:.11s}tbody tr:nth-child(5){animation-delay:.14s}tbody tr:nth-child(6){animation-delay:.17s}
+  tbody tr:nth-child(7){animation-delay:.2s}tbody tr:nth-child(8){animation-delay:.23s}tbody tr:nth-child(9){animation-delay:.26s}
+  tbody tr:nth-child(10){animation-delay:.29s}tbody tr:nth-child(n+11){animation-delay:.32s}
+  @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+  tbody tr:hover td{background:rgba(255,180,58,.06)}
+  tr.dim td{opacity:.45}
+  /* soft bar behind the estimated gallons, sized to the fill */
+  td.galbar{position:relative;z-index:0}
+  td.galbar::before{content:'';position:absolute;right:4px;top:6px;bottom:6px;width:calc(var(--w,0%) * .9);z-index:-1;border-radius:7px;
+    background:linear-gradient(270deg,rgba(255,180,58,.26),rgba(255,180,58,.03));transform-origin:right;animation:grow 1s cubic-bezier(.2,.8,.2,1) both}
+  @keyframes grow{from{transform:scaleX(0)}}
   .tag{display:inline-flex;align-items:center;gap:6px}
-  .tag i{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .tag i{width:9px;height:9px;border-radius:50%;display:inline-block;box-shadow:0 0 8px currentColor}
   td.note{white-space:normal;color:var(--muted);font-size:12px;min-width:180px}
-  ul.notes{font-size:13.5px;color:var(--ink);padding-left:20px;margin:8px 0 0}
-  ul.notes li{margin:4px 0}
-  footer{margin-top:46px;padding-top:18px;border-top:1px solid var(--line);font-size:12px;color:var(--muted)}
-  @media(max-width:560px){.wrap{padding:0 14px 56px}h2{font-size:18px}.chartwrap{height:250px}.kpi .v{font-size:24px}}
+  ul.notes{font-size:.86rem;color:#d4deea;padding:16px 18px 16px 36px;margin:10px 0 0;background:var(--glass),rgba(17,28,43,.6);border:1px solid var(--line);border-radius:18px}
+  ul.notes li{margin:6px 0}
+  ul.notes li::marker{color:var(--accent)}
+  ul.notes b{color:#fff}
+  footer{margin-top:40px;padding-top:18px;border-top:1px solid var(--line);font-size:.76rem;color:var(--muted)}
+
+  /* panels glide in as they scroll into view (only when JS is running) */
+  .js-reveal .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
+  .js-reveal .reveal.in{opacity:1;transform:none}
+
+  @media(max-width:560px){
+    .wrap{padding:0 14px 56px}
+    header.top{padding:18px 14px 2px}
+    header.top h1{font-size:1.3rem;line-height:1.25}
+    h2{font-size:1.02rem;margin-top:32px}
+    .hero{padding:18px 16px;border-radius:18px}
+    .hero h2{font-size:1.25rem}
+    .hero-top{gap:12px}
+    .ring{width:84px;height:84px}
+    .ring .mid b{font-size:1.12rem}
+    .ring .mid > span{font-size:.5rem}
+    .kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .kpi{padding:11px 12px}
+    .kpi .v{font-size:1.3rem}
+    .kpi .l{font-size:.6rem;letter-spacing:.04em}
+    .chartbox{padding:12px;border-radius:16px}
+    .chartwrap{height:250px}
+  }
+  @media(max-width:380px){header.top h1{font-size:1.18rem}.ring{width:72px;height:72px}}
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
+    .js-reveal .reveal{opacity:1;transform:none}
+  }
 </style>
 </head>
 <body>
+<div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top">
   <div class="crumb"><a href="https://hlash99.github.io/">&larr; hlash99 dashboard</a></div>
-  <h1>⛽ Gas Tracker — Mini → Volvo V60 · Porsche</h1>
-  <span class="upd" id="updated">loading…</span>
+  <h1><span class="ico">⛽</span> <span class="grad">Gas Tracker — Mini → Volvo V60 · Porsche</span></h1>
+  <div class="updated"><span class="pulse"></span><span class="upd" id="updated">loading…</span></div>
 </header>
 <div class="wrap">
-  <h2>Is the Volvo using less gas?</h2>
+  <section class="hero" id="hero">
+  <div class="hero-top">
+    <div><h2>Is the Volvo using less gas?</h2></div>
+    <div class="ring" id="ring" aria-hidden="true">
+      <svg viewBox="0 0 108 108"><defs><linearGradient id="ringgrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffd34d"/><stop offset=".5" stop-color="#ffb43a"/><stop offset="1" stop-color="#ff7a2f"/></linearGradient></defs>
+        <circle class="trk" cx="54" cy="54" r="46"/><circle class="arc" id="ringarc" cx="54" cy="54" r="46"/></svg>
+      <div class="mid"><b id="ringpct">—</b><span>vs Mini</span></div>
+    </div>
+  </div>
   <p class="sub">Every gas charge from Monarch since July 2024, converted to estimated gallons with EIA's weekly San Francisco premium price. That takes out the 2026 price spike and the difference in tank size, so the cars compare on gallons per 30 days.</p>
 
   <div class="kpis" id="kpis"></div>
+  </section>
 
   <h2>Gallons per 30 days</h2>
   <p class="sub">The Mini's two baselines are from before the Porsche (Feb 21 2026), when every fill was the Mini. The Volvo is measured fill to fill.</p>
-  <div class="chartbox"><div class="chartwrap short" id="cmpWrap"><canvas id="cmp" role="img" aria-label="Bar chart of gallons per 30 days for the Mini and the Volvo"></canvas></div>
+  <div class="chartbox reveal"><div class="chartwrap short" id="cmpWrap"><canvas id="cmp" role="img" aria-label="Bar chart of gallons per 30 days for the Mini and the Volvo"></canvas></div>
     <div class="tnote" id="cmpNote"></div></div>
 
   <h2>Porsche 997.2 Turbo S</h2>
   <p class="sub">Filled only on weekends. Since the Volvo arrived there's no Mini, so every Porsche fill is tagged directly. Before that, weekend fills could have been either car, so that period only has an upper bound.</p>
-  <div class="chartbox"><div class="chartwrap short"><canvas id="por" role="img" aria-label="Bar chart of Porsche gallons per 30 days compared with the Volvo"></canvas></div>
+  <div class="chartbox reveal"><div class="chartwrap short"><canvas id="por" role="img" aria-label="Bar chart of Porsche gallons per 30 days compared with the Volvo"></canvas></div>
     <div class="tnote" id="porNote"></div></div>
 
   <div id="hhSec" hidden>
   <h2>All cars together</h2>
   <p class="sub">Every fuel fill, whichever car it went into, so nothing here depends on how fills were tagged. Dollars are what was actually paid.</p>
-  <div class="chartbox"><div class="chartwrap short" style="height:250px"><canvas id="hh" role="img" aria-label="Bar chart of total gallons per 30 days for all cars, by period"></canvas></div>
+  <div class="chartbox reveal"><div class="chartwrap short" style="height:250px"><canvas id="hh" role="img" aria-label="Bar chart of total gallons per 30 days for all cars, by period"></canvas></div>
     <div class="tnote" id="hhNote"></div></div>
   </div>
 
   <h2>Estimated gallons bought per month, by car</h2>
   <p class="sub">Weekend fills between the Porsche and the Volvo can't be split between the Mini and the Porsche, so they're shown separately.</p>
-  <div class="chartbox"><div class="legend" id="monLegend"></div><div class="chartwrap"><canvas id="mon" role="img" aria-label="Stacked monthly bars of estimated gallons by car"></canvas></div>
+  <div class="chartbox reveal"><div class="legend" id="monLegend"></div><div class="chartwrap"><canvas id="mon" role="img" aria-label="Stacked monthly bars of estimated gallons by car"></canvas></div>
     <div class="tnote">Car washes, snacks and ChargePoint sessions are left out. The current month is partial.</div></div>
 
   <h2>What gas cost: EIA San Francisco premium, weekly</h2>
   <p class="sub">This is why dollars alone mislead: premium went from about $4.50 in January to over $6.70 by October.</p>
-  <div class="chartbox"><div class="chartwrap short"><canvas id="price" role="img" aria-label="Line chart of weekly San Francisco premium gas price"></canvas></div></div>
+  <div class="chartbox reveal"><div class="chartwrap short"><span class="nowdot" id="nowdot"></span><canvas id="price" role="img" aria-label="Line chart of weekly San Francisco premium gas price"></canvas></div></div>
 
   <h2>Fill log</h2>
   <p class="sub">Newest first. Estimated gallons = amount ÷ EIA's price for that day (premium; regular for the Civic).</p>
@@ -104,7 +229,7 @@
   <div class="tnote" id="logNote"></div>
 
   <h2>Method &amp; caveats</h2>
-  <ul class="notes">
+  <ul class="notes reveal">
     <li><b>Fuel</b> means gas-category charges of $20 or more. Smaller ones are car washes, snacks or top-offs, and ChargePoint is EV charging (about $7 per 30 days so far).</li>
     <li><b>Porsche:</b> it's filled only on weekends, so weekend fills from Feb 21 to Aug 23 2026 are left out of the Mini numbers. The Mini baselines use the 12 months before the Porsche and the same season a year earlier. Since the Volvo arrived, weekend fills are tagged by car, and the Porsche's rate is gallons bought ÷ days since Aug 24.</li>
     <li><b>Confirmed by Hassan on Oct 8 2026:</b> Sep 13 (Half Moon Bay) and Sep 20 were the Porsche, Sep 16 was the Civic, and Sep 9 and Oct 8 were the Volvo.</li>
@@ -117,7 +242,7 @@
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script>
 const $=s=>document.querySelector(s);
-const dark=matchMedia('(prefers-color-scheme: dark)').matches;
+const dark=true; // the page is always dark now
 const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const MUTED=css('--muted'), GRID=css('--grid'), INK=css('--ink');
 const CAR={
@@ -125,13 +250,53 @@ const CAR={
   "Mini":{c:dark?"#888780":"#b4b2a9",label:"Mini"},
   "Porsche":{c:"#1baf7a",label:"Porsche"},
   "Civic":{c:"#eda100",label:"Civic"},
-  "Weekend: Mini or Porsche":{c:dark?"#444441":"#e1e0d9",label:"Weekend: Mini or Porsche"},
+  "Weekend: Mini or Porsche":{c:dark?"#4b5566":"#e1e0d9",label:"Weekend: Mini or Porsche"},
 };
 const carKey=c=>c==="Assumed Porsche"?"Porsche":c;
 const fmt$=v=>"$"+v.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
 const fmt0=v=>"$"+Math.round(v).toLocaleString();
 const md=s=>new Date(s+"T12:00").toLocaleDateString(undefined,{month:"short",day:"numeric",year:"numeric"});
 Chart.defaults.color=MUTED; Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;
+
+/* ── Motion helpers (look only — no effect on the data) ─────────────── */
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ease=k=>1-Math.pow(1-k,3);
+// Count the first number in an element's text up from 0, then put back the exact original text.
+function countText(el,dur=1200){
+  const fin=el.textContent, m=fin.match(/-?\d[\d,]*(\.\d+)?/);
+  if(REDUCED||!m)return;
+  const to=parseFloat(m[0].replace(/,/g,"")), dec=m[1]?m[1].length-1:0, comma=m[0].includes(",");
+  const pre=fin.slice(0,m.index), post=fin.slice(m.index+m[0].length);
+  const f=v=>pre+(comma?v.toLocaleString(undefined,{minimumFractionDigits:dec,maximumFractionDigits:dec}):v.toFixed(dec))+post;
+  const t0=performance.now();
+  const step=n=>{const k=Math.min(1,(n-t0)/dur);if(k<1){el.textContent=f(to*ease(k));requestAnimationFrame(step);}else el.textContent=fin;};
+  el.textContent=f(0); requestAnimationFrame(step);
+}
+// Panels glide in as they scroll into view; each chart is built (and so animates) when its panel arrives.
+const chartQueue=new Map();
+const IO_OK=!REDUCED&&("IntersectionObserver" in window);
+const io=IO_OK?new IntersectionObserver(es=>es.forEach(e=>{
+  if(!e.isIntersecting)return;
+  e.target.classList.add("in"); io.unobserve(e.target);
+  (chartQueue.get(e.target)||[]).forEach(f=>f()); chartQueue.delete(e.target);
+}),{threshold:.08}):null;
+if(IO_OK){document.documentElement.classList.add("js-reveal");document.querySelectorAll(".reveal").forEach(e=>io.observe(e));}
+else document.querySelectorAll(".reveal").forEach(e=>e.classList.add("in"));
+function mkChart(cv,cfg){
+  const o=cfg.options=cfg.options||{};
+  if(o.animation===undefined)o.animation=REDUCED?false:{duration:1100,easing:"easeOutQuart",
+    delay:c=>c.type==="data"&&c.mode==="default"?c.dataIndex*70+c.datasetIndex*35:0};
+  const box=cv.closest(".reveal");
+  if(!IO_OK||!box||box.classList.contains("in"))return new Chart(cv,cfg);
+  if(!chartQueue.has(box))chartQueue.set(box,[]);
+  chartQueue.get(box).push(()=>new Chart(cv,cfg));
+}
+// Soft glow under every bar and line, tinted by the series colour.
+Chart.register({id:"glow",
+  beforeDatasetDraw(c,a){const ds=c.data.datasets[a.index],x=c.ctx,line=c.config.type==="line";
+    const col=line?ds.borderColor:ds.backgroundColor;
+    x.save();x.shadowColor=typeof col==="string"?col:"rgba(255,180,58,.45)";x.shadowBlur=line?14:10;x.shadowOffsetY=line?2:0;},
+  afterDatasetDraw(c){c.ctx.restore();}});
 
 fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   const S=D.summary, P=S.porsche, H=S.household, MR=S.mini_recent, narrow=innerWidth<560;
@@ -151,6 +316,13 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
     {l:"SF premium, EIA weekly",v:"$"+S.today_premium.toFixed(2),s:"week of "+md(S.today_premium_week)},
     ...(H&&H.since_volvo?[{l:"All cars, gas per 30 days",v:H.since_volvo.gal30.toFixed(1)+" gal",s:`${fmt0(H.since_volvo.usd30)} paid`+(H.change_vs_year_ago!=null?` · ${pct(H.change_vs_year_ago)} vs same dates last year`:"")}]:[]),
   ].map(k=>`<div class="kpi"><div class="l">${k.l}</div><div class="v${k.good?" good":""}">${k.v}</div><div class="s">${k.s}</div></div>`).join("");
+  document.querySelectorAll("#kpis .kpi .v").forEach(el=>countText(el));
+  // ring: the Volvo's gallons as a share of the Mini's 12-month baseline (centre shows the same % change as the first tile)
+  const share=S.volvo_gal30/S.mini12_gal30, rp=$("#ringpct");
+  if(isFinite(share)){
+    rp.textContent=pct(S.change_vs_mini12); rp.classList.toggle("good",S.change_vs_mini12<0); countText(rp,1400);
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{$("#ringarc").style.strokeDashoffset=(289*(1-Math.min(1,Math.max(0,share)))).toFixed(1);}));
+  } else $("#ring").style.display="none";
 
   // comparison bars
   const hasMR=!!(MR&&MR.lo_gal30!=null&&MR.hi_gal30!=null);
@@ -159,13 +331,13 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   const bars=[
     {l:lab("Mini","12 mo before Porsche",["Mini, 12 mo","before Porsche"]),v:S.mini12_gal30,c:CAR.Mini.c},
     {l:lab("Mini","Sep–Nov 2025"),v:S.mini_season_gal30,c:CAR.Mini.c},
-    ...(hasMR?[{l:lab("Mini",span(MR.window[0],MR.window[1])+" "+MR.window[1].slice(0,4),["Mini "+MR.window[1].slice(0,4),span(MR.window[0],MR.window[1])]),v:[MR.lo_gal30,MR.hi_gal30],c:mkHatch(dark?"#444441":"#e1e0d9",CAR.Mini.c)}]:[]),
+    ...(hasMR?[{l:lab("Mini",span(MR.window[0],MR.window[1])+" "+MR.window[1].slice(0,4),["Mini "+MR.window[1].slice(0,4),span(MR.window[0],MR.window[1])]),v:[MR.lo_gal30,MR.hi_gal30],c:mkHatch(dark?"#3a4352":"#e1e0d9",CAR.Mini.c)}]:[]),
     {l:lab("Volvo",span(S.volvo_window[0],S.volvo_window[1])),v:S.volvo_gal30,c:CAR.Volvo.c},
   ];
   if(hasMR)$("#cmpWrap").style.height="250px";
   const vl={id:"vl",afterDatasetsDraw(c){const x=c.ctx;x.save();x.fillStyle=INK;x.font="12px "+Chart.defaults.font.family;x.textBaseline="middle";
     c.getDatasetMeta(0).data.forEach((b,i)=>{const v=bars[i].v;x.fillText(Array.isArray(v)?v[0].toFixed(1)+"–"+v[1].toFixed(1)+" gal":v.toFixed(1)+" gal · "+fmt0(v*S.today_premium)+"/30d",Math.max(b.x,b.base)+6,b.y);});x.restore();}};
-  new Chart($("#cmp"),{type:"bar",data:{labels:bars.map(b=>b.l),datasets:[{data:bars.map(b=>b.v),backgroundColor:bars.map(b=>b.c),borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
+  mkChart($("#cmp"),{type:"bar",data:{labels:bars.map(b=>b.l),datasets:[{data:bars.map(b=>b.v),backgroundColor:bars.map(b=>b.c),borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
     options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:150}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>Array.isArray(i.raw)?i.raw[0].toFixed(1)+" to "+i.raw[1].toFixed(1)+" gal per 30 days":i.raw.toFixed(1)+" gal per 30 days"}}},
       scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days"}},y:{grid:{display:false},ticks:{color:INK}}}},plugins:[vl]});
   $("#cmpNote").textContent=`The Volvo has ${S.volvo_fills} fills so far; its rate counts the gallons bought after the first fill, divided by the days between them. Costs use today's premium ($${S.today_premium.toFixed(2)}).`
@@ -179,7 +351,7 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
     x.strokeStyle=CAR.Porsche.c;x.lineWidth=2;x.beginPath();x.moveTo(0,8);x.lineTo(8,0);x.stroke();return x.createPattern(c,"repeat");})();
   const pvl={id:"pvl",afterDatasetsDraw(c){const x=c.ctx;x.save();x.fillStyle=INK;x.font="12px "+Chart.defaults.font.family;x.textBaseline="middle";
     c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText((i===1?"≤ ":"")+pv[i].toFixed(1)+" gal · "+fmt0(pv[i]*S.today_premium)+"/30d",b.x+6,b.y));x.restore();}};
-  new Chart($("#por"),{type:"bar",data:{labels:pl,datasets:[{data:pv,backgroundColor:[CAR.Porsche.c,hatch,CAR.Volvo.c],borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
+  mkChart($("#por"),{type:"bar",data:{labels:pl,datasets:[{data:pv,backgroundColor:[CAR.Porsche.c,hatch,CAR.Volvo.c],borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
     options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:150}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>(i.dataIndex===1?"at most ":"")+i.raw.toFixed(1)+" gal per 30 days"}}},
       scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days"}},y:{grid:{display:false},ticks:{color:INK}}}},plugins:[pvl]});
   $("#porNote").textContent=`Since Aug 24: ${P.since_volvo_gal.toFixed(1)} gal over ${P.since_volvo_fills} fills in ${P.since_volvo_days} days (gallons bought ÷ days elapsed, so it settles as fills accumulate). The Feb 24 – Aug 23 bound assumes every weekend fill was the Porsche. The purchase weekend (Feb 21–23, about ${Math.round(P.purchase_weekend_gal)} gal including the drive home) is left out as a one-off.`;
@@ -196,7 +368,7 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
     ].filter(b=>H[b.k]&&H[b.k].gal30>0);
     const hvl={id:"hvl",afterDatasetsDraw(c){const x=c.ctx;x.save();x.fillStyle=INK;x.font="12px "+Chart.defaults.font.family;x.textBaseline="middle";
       c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText(H[hb[i].k].gal30.toFixed(1)+" gal · "+fmt0(H[hb[i].k].usd30)+" paid",b.x+6,b.y));x.restore();}};
-    new Chart($("#hh"),{type:"bar",data:{labels:hb.map(b=>b.l),datasets:[{data:hb.map(b=>H[b.k].gal30),backgroundColor:hb.map(b=>b.c),borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
+    mkChart($("#hh"),{type:"bar",data:{labels:hb.map(b=>b.l),datasets:[{data:hb.map(b=>H[b.k].gal30),backgroundColor:hb.map(b=>b.c),borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
       options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:130}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>i.raw.toFixed(1)+" gal per 30 days · "+H[hb[i.dataIndex].k].fills+" fills in "+H[hb[i.dataIndex].k].days+" days"}}},
         scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days, all cars"}},y:{grid:{display:false},ticks:{color:INK}}}},plugins:[hvl]});
     const sv=H.since_volvo, ya=H.year_ago;
@@ -218,15 +390,25 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
     const lo=sx.getPixelForValue(Math.floor(i+0.5)),w=(sx.getPixelForValue(1)-sx.getPixelForValue(0)),px=lo-w/2+w*((i+0.5)%1);
     x.strokeStyle=MUTED;x.setLineDash([4,4]);x.beginPath();x.moveTo(px,a.top);x.lineTo(px,a.bottom);x.stroke();x.setLineDash([]);
     x.fillStyle=INK;x.font="11px "+Chart.defaults.font.family;x.textAlign="right";x.fillText(l,px-4,a.top+10);});x.restore();}};
-  new Chart($("#mon"),{type:"bar",data:{labels:mlab,datasets:ds},plugins:[era],
+  mkChart($("#mon"),{type:"bar",data:{labels:mlab,datasets:ds},plugins:[era],
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
       plugins:{legend:{display:false},tooltip:{filter:i=>i.raw>0,callbacks:{label:i=>i.dataset.label+": "+i.raw.toFixed(1)+" gal"}}},
       scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:60,font:{size:11}}},y:{stacked:true,grid:{color:GRID},border:{display:false},title:{display:true,text:"estimated gallons"}}}}});
 
   // price line
   const pk=Object.keys(D.eia.premium).filter(k=>k>=months[0]+"-01");
-  new Chart($("#price"),{type:"line",data:{labels:pk,datasets:[{data:pk.map(k=>D.eia.premium[k]),borderColor:CAR.Volvo.c,backgroundColor:"rgba(42,120,214,.10)",fill:true,borderWidth:2,pointRadius:0,tension:.2}]},
-    options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>"Week of "+md(i[0].label),label:i=>"$"+i.raw.toFixed(3)+"/gal"}}},
+  const nowdot=$("#nowdot");
+  const sweep={id:"sweep",
+    beforeDatasetsDraw(c){
+      if(c.$p==null){c.$p=REDUCED?1:0;if(!REDUCED){const t0=performance.now();const f=n=>{c.$p=Math.min(1,(n-t0)/1700);c.draw();if(c.$p<1)requestAnimationFrame(f);};requestAnimationFrame(f);}}
+      const a=c.chartArea,x=c.ctx;x.save();x.beginPath();x.rect(a.left-12,a.top-24,(a.right-a.left+24)*ease(c.$p),a.bottom-a.top+48);x.clip();},
+    afterDatasetsDraw(c){c.ctx.restore();
+      const pts=c.getDatasetMeta(0).data,pt=pts[pts.length-1];
+      if(c.$p>=1&&pt){nowdot.style.left=pt.x+"px";nowdot.style.top=pt.y+"px";nowdot.style.display="block";}}};
+  const amberFill=ctx=>{const a=ctx.chart.chartArea;if(!a)return "rgba(255,180,58,.12)";const g=ctx.chart.ctx.createLinearGradient(0,a.top,0,a.bottom);
+    g.addColorStop(0,"rgba(255,180,58,.34)");g.addColorStop(1,"rgba(255,180,58,0)");return g;};
+  mkChart($("#price"),{type:"line",plugins:[sweep],data:{labels:pk,datasets:[{data:pk.map(k=>D.eia.premium[k]),borderColor:"#ffb43a",backgroundColor:amberFill,fill:true,borderWidth:2.5,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:"#ffd34d",tension:.25}]},
+    options:{animation:false,responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>"Week of "+md(i[0].label),label:i=>"$"+i.raw.toFixed(3)+"/gal"}}},
       scales:{x:{grid:{display:false},ticks:{maxTicksLimit:9,callback:function(v){return new Date(this.getLabelForValue(v)+"T12:00").toLocaleDateString(undefined,{month:"short",year:"2-digit"})}}},
         y:{grid:{color:GRID},border:{display:false},ticks:{callback:v=>"$"+v.toFixed(2)}}}}});
 
@@ -234,11 +416,12 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   const rows=D.fills.slice().reverse();
   const cars=["All","Volvo","Mini","Porsche","Civic","Weekend: Mini or Porsche","Excluded / EV"];
   let sel="All";
+  const maxGal=Math.max(1,...rows.filter(f=>f.gal).map(f=>f.gal));
   const match=f=>sel==="All"||(sel==="Excluded / EV"?(f.car==="Excluded"||f.car==="EV charging"):carKey(f.car)===sel);
   const draw=()=>{
     $("#chips").innerHTML=cars.map(c=>`<button class="${c===sel?"on":""}" data-c="${c}">${c}</button>`).join("");
     $("#log tbody").innerHTML=rows.filter(match).map(f=>{const k=carKey(f.car),col=(CAR[k]||{}).c||"transparent";
-      return `<tr class="${f.gal?"":"dim"}"><td class="num">${f.date}</td><td>${f.day}</td><td>${f.station}</td><td class="num">${fmt$(f.amount)}</td><td class="num">$${f.price.toFixed(3)}</td><td class="num">${f.gal?f.gal.toFixed(2)+(f.over_tank?` <span title="More than the ${f.over_tank} gal tank holds">▲</span>`:f.gal_src==="pump"?` <span title="From the pump price, $${f.paid_ppg.toFixed(2)}/gal">●</span>`:""):"—"}</td><td><span class="tag"><i style="background:${col}"></i>${f.car}</span></td><td class="note">${f.note||""}</td></tr>`;}).join("");
+      return `<tr class="${f.gal?"":"dim"}"><td class="num">${f.date}</td><td>${f.day}</td><td>${f.station}</td><td class="num">${fmt$(f.amount)}</td><td class="num">$${f.price.toFixed(3)}</td><td class="num${f.gal?" galbar":""}"${f.gal?` style="--w:${Math.min(100,f.gal/maxGal*100).toFixed(1)}%"`:""}>${f.gal?f.gal.toFixed(2)+(f.over_tank?` <span title="More than the ${f.over_tank} gal tank holds">▲</span>`:f.gal_src==="pump"?` <span title="From the pump price, $${f.paid_ppg.toFixed(2)}/gal">●</span>`:""):"—"}</td><td><span class="tag"><i style="background:${col}"></i>${f.car}</span></td><td class="note">${f.note||""}</td></tr>`;}).join("");
   };
   $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sel=b.dataset.c;draw();}});
   draw();
