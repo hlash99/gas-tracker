@@ -5,7 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#08101b">
 <title>Gas Tracker — Mini vs Volvo V60, plus the Porsche</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="88">⛽</text></svg>'>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="description" content="Gas use per 30 days by car, converted to gallons with weekly EIA prices.">
 <style>
+  #logMore[hidden]{display:none}
   :root{
     --bg:#08101b;--surface:#111c2b;--line:rgba(255,255,255,.08);--ink:#eef4fc;--muted:#93a6ba;
     --accent:#ffb43a;--acc2:#ff7a2f;--acc3:#ffd34d;--cool:#4f9bff;--up:#4ade80;--down:#f87171;
@@ -154,6 +158,22 @@
   .js-reveal .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.8,.2,1)}
   .js-reveal .reveal.in{opacity:1;transform:none}
 
+  /* phone fill log: one compact block per fill instead of an eight-column table */
+  @media(max-width:560px){
+    #log thead{display:none}
+    #log tbody tr{display:grid;grid-template-columns:auto 1fr auto;gap:1px 10px;padding:9px 12px;border-bottom:1px solid var(--line)}
+    #log tbody tr:last-child{border-bottom:none}
+    #log td{border:0;padding:0;text-align:left}
+    #log td:nth-child(1){order:1;font-weight:650}
+    #log td:nth-child(3){order:2;color:var(--muted)}
+    #log td:nth-child(4){order:3;text-align:right;font-weight:650}
+    #log td:nth-child(7){order:4;grid-column:1/3;color:var(--muted);font-size:12px}
+    #log td:nth-child(6){order:5;text-align:right;font-size:12px}
+    #log tr:not(.dim) td:nth-child(6)::after{content:" gal";color:var(--muted)}
+    #log td:nth-child(8){order:6;grid-column:1/-1;min-width:0}
+    #log td:nth-child(2),#log td:nth-child(5),#log td.note:empty{display:none}
+    #log td.galbar::before{display:none}
+  }
   @media(max-width:560px){
     .wrap{padding:0 14px 56px}
     header.top{padding:18px 14px 2px}
@@ -232,6 +252,7 @@
   <p class="sub">Newest first. Estimated gallons = amount ÷ EIA's price for that day (premium; regular for the Civic).</p>
   <div class="chips" id="chips"></div>
   <div class="tablescroll"><table id="log"><thead><tr><th>Date</th><th>Day</th><th>Station</th><th>Amount</th><th>EIA $/gal</th><th>Est. gal</th><th>Car</th><th>Note</th></tr></thead><tbody></tbody></table></div>
+  <div class="chips"><button id="logMore" type="button" hidden></button></div>
   <div class="tnote" id="logNote"></div>
 
   <h2>Method &amp; caveats</h2>
@@ -320,12 +341,13 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
     {l:"Volvo gas cost per 30 days",v:fmt0(S.volvo_gal30*S.today_premium),s:`Mini would be ${fmt0(S.mini12_gal30*S.today_premium)}`},
     {l:"Porsche gas per 30 days",v:P.since_volvo_gal30.toFixed(1)+" gal",s:`${fmt0(P.since_volvo_gal30*S.today_premium)} at today's price · since Aug 24`},
     {l:"SF premium, EIA weekly",v:"$"+S.today_premium.toFixed(2),s:"week of "+md(S.today_premium_week)},
-    ...(H&&H.since_volvo?[{l:"All cars, gas per 30 days",v:H.since_volvo.gal30.toFixed(1)+" gal",s:`${fmt0(H.since_volvo.usd30)} paid`+(H.change_vs_year_ago!=null?` · ${pct(H.change_vs_year_ago)} vs same dates last year`:"")}]:[]),
+    ...(H&&H.since_volvo?[{l:"All cars, actually paid per 30 days",v:fmt0(H.since_volvo.usd30),s:(H.year_ago&&H.year_ago.usd30>0?`${pct(H.since_volvo.usd30/H.year_ago.usd30-1)} vs a year ago · `:"")+`${H.since_volvo.gal30.toFixed(1)} gal`+(H.change_vs_year_ago!=null?` (${pct(H.change_vs_year_ago)})`:"")}]:[]),
   ].map(k=>`<div class="kpi"><div class="l">${k.l}</div><div class="v${k.good?" good":""}">${k.v}</div><div class="s">${k.s}</div></div>`).join("");
   document.querySelectorAll("#kpis .kpi .v").forEach(el=>countText(el));
   // headline: the Volvo's gallons per 30 days against the Mini's 12-month baseline
   $("#heroNum").textContent=S.volvo_gal30.toFixed(1)+" gal"; countText($("#heroNum"),1400);
-  $("#heroVs").innerHTML=`vs <b>${S.mini12_gal30.toFixed(1)} gal</b> for the Mini · ${fmt0(S.volvo_gal30*S.today_premium)} vs ${fmt0(S.mini12_gal30*S.today_premium)} at today's price`;
+  $("#heroVs").innerHTML=`vs <b>${S.mini12_gal30.toFixed(1)} gal</b> for the Mini · ${fmt0(S.volvo_gal30*S.today_premium)} vs ${fmt0(S.mini12_gal30*S.today_premium)} at today's price`
+    +(MR&&MR.volvo_change_lo!=null?`<br><span style="color:var(--muted);font-size:.86em">${pct(MR.volvo_change_hi)} to ${pct(MR.volvo_change_lo)} vs the Mini's last six months · ${S.volvo_fills} Volvo fills</span>`:"");
   // ring: the Volvo's gallons as a share of the Mini's 12-month baseline (centre shows the same % change as the first tile)
   const share=S.volvo_gal30/S.mini12_gal30, rp=$("#ringpct");
   if(isFinite(share)){
@@ -345,10 +367,10 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   ];
   if(hasMR)$("#cmpWrap").style.height="250px";
   const vl={id:"vl",afterDatasetsDraw(c){const x=c.ctx;x.save();x.fillStyle=INK;x.font="12px "+Chart.defaults.font.family;x.textBaseline="middle";
-    c.getDatasetMeta(0).data.forEach((b,i)=>{const v=bars[i].v;x.fillText(Array.isArray(v)?v[0].toFixed(1)+"–"+v[1].toFixed(1)+" gal":v.toFixed(1)+" gal · "+fmt0(v*S.today_premium)+"/30d",Math.max(b.x,b.base)+6,b.y);});x.restore();}};
+    c.getDatasetMeta(0).data.forEach((b,i)=>{const v=bars[i].v;x.fillText(Array.isArray(v)?v[0].toFixed(1)+"–"+v[1].toFixed(1)+" gal":v.toFixed(1)+" gal · "+fmt0(v*S.today_premium)+(narrow?"":"/30d"),Math.max(b.x,b.base)+6,b.y);});x.restore();}};
   mkChart($("#cmp"),{type:"bar",data:{labels:bars.map(b=>b.l),datasets:[{data:bars.map(b=>b.v),backgroundColor:bars.map(b=>b.c),borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
-    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:150}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>Array.isArray(i.raw)?i.raw[0].toFixed(1)+" to "+i.raw[1].toFixed(1)+" gal per 30 days":i.raw.toFixed(1)+" gal per 30 days"}}},
-      scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days"}},y:{grid:{display:false},ticks:{color:INK}}}},plugins:[vl]});
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:narrow?98:150}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>Array.isArray(i.raw)?i.raw[0].toFixed(1)+" to "+i.raw[1].toFixed(1)+" gal per 30 days":i.raw.toFixed(1)+" gal per 30 days"}}},
+      scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days"}},y:{grid:{display:false},afterFit:a=>{if(narrow)a.width=Math.max(a.width,100);},ticks:{color:INK,font:{size:narrow?11:12}}}}},plugins:[vl]});
   $("#cmpNote").textContent=`The Volvo has ${S.volvo_fills} fills so far; its rate counts the gallons bought after the first fill, divided by the days between them. Costs use today's premium ($${S.today_premium.toFixed(2)}).`
     +(hasMR&&MR.volvo_change_lo!=null?` The hatched bar is the Mini in its last six months: weekday fills alone make ${MR.lo_gal30.toFixed(1)} gal, and ${MR.hi_gal30.toFixed(1)} if every weekend fill was the Mini too. Against that range the Volvo is ${pct(MR.volvo_change_hi)} to ${pct(MR.volvo_change_lo)}, so part of the drop from the older baselines is that less gas was already being bought in 2026.`:"")
     +(S.volvo_vs_mini_stretches?(R=>` Measured the same fill-to-fill way, ${R.below_volvo===0?"none":R.below_volvo} of the ${R.windows} Mini stretches of similar length (about ${R.span_days} days) before the Porsche ${R.below_volvo===1?"was":"were"} as low as the Volvo; they ranged from ${R.min.toFixed(1)} to ${R.max.toFixed(1)} gal, median ${R.median.toFixed(1)}.`)(S.volvo_vs_mini_stretches):"");
@@ -359,10 +381,10 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   const hatch=(()=>{const c=document.createElement("canvas");c.width=c.height=8;const x=c.getContext("2d");x.fillStyle=dark?"#0f3d2c":"#c6eedd";x.fillRect(0,0,8,8);
     x.strokeStyle=CAR.Porsche.c;x.lineWidth=2;x.beginPath();x.moveTo(0,8);x.lineTo(8,0);x.stroke();return x.createPattern(c,"repeat");})();
   const pvl={id:"pvl",afterDatasetsDraw(c){const x=c.ctx;x.save();x.fillStyle=INK;x.font="12px "+Chart.defaults.font.family;x.textBaseline="middle";
-    c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText((i===1?"≤ ":"")+pv[i].toFixed(1)+" gal · "+fmt0(pv[i]*S.today_premium)+"/30d",b.x+6,b.y));x.restore();}};
+    c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText((i===1?"≤ ":"")+pv[i].toFixed(1)+" gal · "+fmt0(pv[i]*S.today_premium)+(narrow?"":"/30d"),b.x+6,b.y));x.restore();}};
   mkChart($("#por"),{type:"bar",data:{labels:pl,datasets:[{data:pv,backgroundColor:[CAR.Porsche.c,hatch,CAR.Volvo.c],borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
-    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:150}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>(i.dataIndex===1?"at most ":"")+i.raw.toFixed(1)+" gal per 30 days"}}},
-      scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days"}},y:{grid:{display:false},ticks:{color:INK}}}},plugins:[pvl]});
+    options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:narrow?98:150}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>(i.dataIndex===1?"at most ":"")+i.raw.toFixed(1)+" gal per 30 days"}}},
+      scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days"}},y:{grid:{display:false},afterFit:a=>{if(narrow)a.width=Math.max(a.width,100);},ticks:{color:INK,font:{size:narrow?11:12}}}}},plugins:[pvl]});
   $("#porNote").textContent=`Since Aug 24: ${P.since_volvo_gal.toFixed(1)} gal over ${P.since_volvo_fills} fills in ${P.since_volvo_days} days (gallons bought ÷ days elapsed, so it settles as fills accumulate). The Feb 24 – Aug 23 bound assumes every weekend fill was the Porsche. The purchase weekend (Feb 21–23, about ${Math.round(P.purchase_weekend_gal)} gal including the drive home) is left out as a one-off.`;
 
   // all cars together: total gallons per 30 days by period, with the dollars actually paid
@@ -376,10 +398,10 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
       {k:"since_volvo",l:lab("Volvo + Porsche + Civic",rng(H.since_volvo.window),["Since the Volvo",rng(H.since_volvo.window)]),c:CAR.Volvo.c},
     ].filter(b=>H[b.k]&&H[b.k].gal30>0);
     const hvl={id:"hvl",afterDatasetsDraw(c){const x=c.ctx;x.save();x.fillStyle=INK;x.font="12px "+Chart.defaults.font.family;x.textBaseline="middle";
-      c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText(H[hb[i].k].gal30.toFixed(1)+" gal · "+fmt0(H[hb[i].k].usd30)+" paid",b.x+6,b.y));x.restore();}};
+      c.getDatasetMeta(0).data.forEach((b,i)=>x.fillText(H[hb[i].k].gal30.toFixed(1)+" gal · "+fmt0(H[hb[i].k].usd30)+(narrow?"":" paid"),b.x+6,b.y));x.restore();}};
     mkChart($("#hh"),{type:"bar",data:{labels:hb.map(b=>b.l),datasets:[{data:hb.map(b=>H[b.k].gal30),backgroundColor:hb.map(b=>b.c),borderRadius:{topRight:4,bottomRight:4},borderSkipped:"left",barThickness:24}]},
-      options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:130}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>i.raw.toFixed(1)+" gal per 30 days · "+H[hb[i.dataIndex].k].fills+" fills in "+H[hb[i.dataIndex].k].days+" days"}}},
-        scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days, all cars"}},y:{grid:{display:false},ticks:{color:INK}}}},plugins:[hvl]});
+      options:{indexAxis:"y",responsive:true,maintainAspectRatio:false,layout:{padding:{right:narrow?98:130}},plugins:{legend:{display:false},tooltip:{callbacks:{title:i=>[].concat(i[0].label).join(" · ").replace(/,/g," · "),label:i=>i.raw.toFixed(1)+" gal per 30 days · "+H[hb[i.dataIndex].k].fills+" fills in "+H[hb[i.dataIndex].k].days+" days"}}},
+        scales:{x:{min:0,grid:{color:GRID},border:{display:false},title:{display:true,text:"gallons per 30 days, all cars"}},y:{grid:{display:false},afterFit:a=>{if(narrow)a.width=Math.max(a.width,100);},ticks:{color:INK,font:{size:narrow?11:12}}}}},plugins:[hvl]});
     const sv=H.since_volvo, ya=H.year_ago;
     $("#hhNote").textContent=`Gallons bought ÷ days in the period; dollars are per 30 days at the prices paid then. Since the Volvo arrived: ${sv.fills} fills in ${sv.days} days.`
       +(ya&&ya.gal30>0?` The same dates a year earlier had ${ya.fills} fills, so total gas is ${pct(H.change_vs_year_ago)} in gallons and ${pct(sv.usd30/ya.usd30-1)} in dollars. Short periods swing by a fill or two (one fill is about ${(30/sv.days*12).toFixed(0)} gal per 30 days here).`:"");
@@ -402,7 +424,7 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   mkChart($("#mon"),{type:"bar",data:{labels:mlab,datasets:ds},plugins:[era],
     options:{responsive:true,maintainAspectRatio:false,interaction:{mode:"index",intersect:false},
       plugins:{legend:{display:false},tooltip:{filter:i=>i.raw>0,callbacks:{label:i=>i.dataset.label+": "+i.raw.toFixed(1)+" gal"}}},
-      scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:false,maxRotation:60,font:{size:11}}},y:{stacked:true,grid:{color:GRID},border:{display:false},title:{display:true,text:"estimated gallons"}}}}});
+      scales:{x:{stacked:true,grid:{display:false},ticks:{autoSkip:narrow,maxTicksLimit:narrow?8:99,maxRotation:60,font:{size:11}}},y:{stacked:true,grid:{color:GRID},border:{display:false},title:{display:true,text:"estimated gallons"}}}}});
 
   // price line
   const pk=Object.keys(D.eia.premium).filter(k=>k>=months[0]+"-01");
@@ -424,12 +446,15 @@ fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
   // table + filter chips
   const rows=D.fills.slice().reverse();
   const cars=["All","Volvo","Mini","Porsche","Civic","Weekend: Mini or Porsche","Excluded / EV"];
-  let sel="All";
+  let sel="All", allFills=false;
+  $("#logMore").onclick=()=>{allFills=true;draw();};
   const maxGal=Math.max(1,...rows.filter(f=>f.gal).map(f=>f.gal));
   const match=f=>sel==="All"||(sel==="Excluded / EV"?(f.car==="Excluded"||f.car==="EV charging"):carKey(f.car)===sel);
   const draw=()=>{
     $("#chips").innerHTML=cars.map(c=>`<button class="${c===sel?"on":""}" data-c="${c}">${c}</button>`).join("");
-    $("#log tbody").innerHTML=rows.filter(match).map(f=>{const k=carKey(f.car),col=(CAR[k]||{}).c||"transparent";
+    const hit=rows.filter(match), cap=allFills?hit.length:20;
+    $("#logMore").hidden=hit.length<=cap; $("#logMore").textContent="Show all "+hit.length+" fills";
+    $("#log tbody").innerHTML=hit.slice(0,cap).map(f=>{const k=carKey(f.car),col=(CAR[k]||{}).c||"transparent";
       return `<tr class="${f.gal?"":"dim"}"><td class="num">${f.date}</td><td>${f.day}</td><td>${f.station}</td><td class="num">${fmt$(f.amount)}</td><td class="num">$${f.price.toFixed(3)}</td><td class="num${f.gal?" galbar":""}"${f.gal?` style="--w:${Math.min(100,f.gal/maxGal*100).toFixed(1)}%"`:""}>${f.gal?f.gal.toFixed(2)+(f.over_tank?` <span title="More than the ${f.over_tank} gal tank holds">▲</span>`:f.gal_src==="pump"?` <span title="From the pump price, $${f.paid_ppg.toFixed(2)}/gal">●</span>`:""):"—"}</td><td><span class="tag"><i style="background:${col}"></i>${f.car}</span></td><td class="note">${f.note||""}</td></tr>`;}).join("");
   };
   $("#chips").addEventListener("click",e=>{const b=e.target.closest("button");if(b){sel=b.dataset.c;draw();}});
