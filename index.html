@@ -201,6 +201,7 @@
 </style>
 </head>
 <body>
+<script src="/gate.js"></script>
 <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
 <header class="top">
   <div class="crumb"><a href="https://hlash99.github.io/">&larr; hlash99 dashboard</a></div>
@@ -259,7 +260,7 @@
   <ul class="notes reveal">
     <li><b>Fuel</b> means gas-category charges of $20 or more. Smaller ones are car washes, snacks or top-offs, and ChargePoint is EV charging (about $7 per 30 days so far).</li>
     <li><b>Porsche:</b> it's filled only on weekends, so weekend fills from Feb 21 to Aug 23 2026 are left out of the Mini numbers. The Mini baselines use the 12 months before the Porsche and the same season a year earlier. Since the Volvo arrived, weekend fills are tagged by car, and the Porsche's rate is gallons bought ÷ days since Aug 24.</li>
-    <li><b>Confirmed by Hassan on Oct 8 2026:</b> Sep 13 (Half Moon Bay) and Sep 20 were the Porsche, Sep 16 was the Civic, and Sep 9 and Oct 8 were the Volvo.</li>
+    <li><b>Confirmed by hand:</b> which car each fill from Sep 9 to Oct 8 2026 went into.</li>
     <li><b>Prices:</b> EIA is an area average. The Menlo Park Chevron runs above it, so the Volvo's gallons are probably slightly overstated, which makes these numbers conservative.<span id="pumpNote"></span> EIA reports one price per week (Mondays); each fill uses a straight line between the two readings around its date.</li>
     <li><b>Not included:</b> home charging. A full charge costs about $5 at PG&amp;E EV2-A off-peak, so charging most nights would cancel much of the gas saving. Office charging is free.</li>
     <li><b>Updating:</b> new fills are added from Monarch by hand. EIA prices refresh every week on their own.</li>
@@ -325,7 +326,7 @@ Chart.register({id:"glow",
     x.save();x.shadowColor=typeof col==="string"?col:"rgba(255,180,58,.45)";x.shadowBlur=line?14:10;x.shadowOffsetY=line?2:0;},
   afterDatasetDraw(c){c.ctx.restore();}});
 
-fetch("data.json",{cache:"no-store"}).then(r=>r.json()).then(D=>{
+dash.json("data.enc.json").then(D=>{
   const S=D.summary, P=S.porsche, H=S.household, MR=S.mini_recent, narrow=innerWidth<560;
   const short=s=>md(s).replace(/, \d{4}/,"");
   // on a phone the y-axis labels wrap onto two lines instead of being cut off

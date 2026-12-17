@@ -6,13 +6,15 @@ Did switching the daily driver from the 2013 Mini Cooper S to the 2023 Volvo V60
 Fill-ups come from Monarch; each is converted to estimated gallons using EIA's weekly San Francisco premium
 price, which removes the 2026 price spike and tank-size differences.
 
-- `fills.json` — source of truth. Add new fills here (date, station, amount, car).
+- `fills.json` — source of truth, kept in the repo only as encrypted `fills.enc.json`. To add a fill:
+  `python3 scripts/vault.py open`, edit `fills.json` (date, station, amount, car), `python3 scripts/vault.py seal`,
+  then commit `fills.enc.json`.
   Optional per fill: `ppg` (pump price per gallon) or `gallons` from the receipt. When present (or when the
   note says e.g. "at $6.40/gal") the real figure is used instead of the EIA estimate, and the page reports
   how the prices paid compare with EIA's average. An unknown `car` label fails the build instead of being
   silently dropped.
 - `scripts/update.py` — fetches EIA prices, computes gallons and the summary, and writes `data.json`.
-- `.github/workflows/refresh.yml` — runs weekly and whenever `fills.json` changes.
+- `.github/workflows/refresh.yml` — runs weekly and whenever `fills.enc.json` changes.
 
 The same data is on the "Gas: Mini vs V60" tab of the Car Stuff Google Sheet.
 

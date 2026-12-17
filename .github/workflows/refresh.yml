@@ -1,14 +1,14 @@
 name: refresh
 
 # Weekly refresh of EIA's San Francisco gas prices (EIA posts Mondays). Rebuilds data.json
-# from fills.json; new fills from Monarch are added to fills.json by hand.
+# from fills.json; new fills from Monarch are added to fills.json by hand (vault.py open, edit, seal).
 on:
   schedule:
     - cron: '17 15 * * 2'   # Tue 15:17 UTC (~08:17 PT)
   workflow_dispatch: {}      # also lets the dashboard ↻ button trigger it
   push:
     branches: [main]
-    paths: ['fills.json', 'scripts/update.py']   # rebuild whenever fills or the method change
+    paths: ['fills.enc.json', 'scripts/update.py']   # rebuild whenever fills or the method change
 
 permissions:
   contents: write
@@ -25,8 +25,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - name: Unlock the encrypted data
+        env:
+          DASH_KEY: ${{ secrets.DASH_KEY }}
+        run: python3 scripts/vault.py open
       - name: Rebuild data.json (EIA prices + fills)
-        run: python scripts/update.py
+        run: python3 scripts/vault.py run -- python scripts/update.py
+      - name: Lock it again
+        if: always()
+        env:
+          DASH_KEY: ${{ secrets.DASH_KEY }}
+        run: python3 scripts/vault.py seal
       - name: Commit if changed
         # also runs when update.py exits non-zero after rebuilding from cached prices (EIA
         # unreachable), so a newly added fill still shows up; the run itself stays red
@@ -34,8 +43,8 @@ jobs:
         run: |
           git config user.name  "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          if ! git diff --quiet -- data.json; then
-            git add data.json
+          if ! git diff --quiet -- data.enc.json; then
+            git add data.enc.json
             git commit -m "refresh: EIA prices $(date -u +%Y-%m-%d)"
             for i in 1 2 3; do
               git push && exit 0
