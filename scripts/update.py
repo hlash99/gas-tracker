@@ -6,7 +6,7 @@ Gallons for a fill = amount / price, where price is, in order of preference:
   2. EIA's San Francisco weekly average for the car's grade (premium, regular for the
      Civic), interpolated between the Monday readings either side of the fill date.
 """
-import json, re, sys, time, datetime as dt, bisect, urllib.request, pathlib
+import json, re, statistics, sys, time, datetime as dt, bisect, urllib.request, pathlib
 from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -136,7 +136,7 @@ def main():
             return s[k[0]]
         if i >= len(k) - 1:
             return s[k[-1]]
-        t = (D(d) - D(k[i])).days / 7
+        t = (D(d) - D(k[i])).days / (D(k[i + 1]) - D(k[i])).days   # 7, unless EIA skipped a week
         return round(s[k[i]] + (s[k[i + 1]] - s[k[i]]) * t, 3)
 
     fills = []
@@ -211,7 +211,7 @@ def main():
             rank = {"span_days": span, "windows": len(rates),
                     "below_volvo": sum(1 for r in rates if r < volvo),
                     "min": round(rates[0], 2), "p5": round(rates[int(0.05 * len(rates))], 2),
-                    "median": round(rates[len(rates) // 2], 2), "max": round(rates[-1], 2)}
+                    "median": round(statistics.median(rates), 2), "max": round(rates[-1], 2)}
 
     # 3. Mini fills estimated above its tank size (likely a car wash on the same charge, or
     #    a station priced above the average). Capping them shows how much that could matter.
