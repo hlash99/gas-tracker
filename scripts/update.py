@@ -26,8 +26,8 @@ D = dt.date.fromisoformat
 
 def fetch_series(sid):
     url = f"https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s={sid}&f=W"
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-    html = urllib.request.urlopen(req, timeout=60).read().decode("utf-8", "replace")
+    # Keep urllib's own User-Agent: since Dec 2026 EIA answers 403 to a bare "Mozilla/5.0".
+    html = urllib.request.urlopen(url, timeout=60).read().decode("utf-8", "replace")
     out = {}
     for row in re.findall(r"<tr>(.*?)</tr>", html, re.S):
         m = re.search(r"(\d{4})-(\w{3})", row)
