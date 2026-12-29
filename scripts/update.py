@@ -6,7 +6,7 @@ Gallons for a fill = amount / price, where price is, in order of preference:
   2. EIA's San Francisco weekly average for the car's grade (premium, regular for the
      Civic), interpolated between the Monday readings either side of the fill date.
 """
-import json, re, statistics, sys, time, datetime as dt, bisect, urllib.request, pathlib
+import json, os, re, statistics, sys, time, datetime as dt, bisect, urllib.error, urllib.request, pathlib
 from zoneinfo import ZoneInfo
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
@@ -21,13 +21,22 @@ START = "2024-01-01"
 PORSCHE_BOUGHT = "2026-02-21"
 VOLVO_ARRIVED = "2026-08-24"
 MINI_PORSCHE_ERA = ("2026-02-24", "2026-08-23")  # Mini weekdays, Mini-or-Porsche weekends
+MAX_AGE = 9    # days. EIA posts Monday's reading Mon-Wed; older than this on Thursday = a missed week
 D = dt.date.fromisoformat
 
 
-def fetch_series(sid):
-    url = f"https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s={sid}&f=W"
+def pacific_today():
+    return dt.datetime.now(ZoneInfo("America/Los_Angeles")).date()
+
+
+def get(url):
     # Keep urllib's own User-Agent: since Dec 2026 EIA answers 403 to a bare "Mozilla/5.0".
-    html = urllib.request.urlopen(url, timeout=60).read().decode("utf-8", "replace")
+    return urllib.request.urlopen(url, timeout=30).read().decode("utf-8", "replace")
+
+
+def from_page(sid):
+    """EIA's public history page (HTML table)."""
+    html = get(f"https://www.eia.gov/dnav/pet/hist/LeafHandler.ashx?n=PET&s={sid}&f=W")
     out = {}
     for row in re.findall(r"<tr>(.*?)</tr>", html, re.S):
         m = re.search(r"(\d{4})-(\w{3})", row)
@@ -37,36 +46,77 @@ def fetch_series(sid):
         for md, v in re.findall(r"class='B5'>(\d\d/\d\d)&nbsp;</td>\s*<td class='B3'>([\d.]+)", row):
             mm, dd = map(int, md.split("/"))
             y = yr - 1 if (mon == 1 and mm == 12) else yr
-            d = dt.date(y, mm, dd).isoformat()
-            if d >= START:
-                out[d] = float(v)
-    if len(out) < 50:
-        raise ValueError(f"EIA parse failed for {sid}: {len(out)} rows")
-    return dict(sorted(out.items()))
+            out[dt.date(y, mm, dd).isoformat()] = float(v)
+    return out
+
+
+def from_api(sid):
+    """EIA's official API, on a separate server. DEMO_KEY is the public shared key (low rate
+    limit); set the EIA_API_KEY secret to use a free personal one."""
+    key = os.environ.get("EIA_API_KEY") or "DEMO_KEY"
+    rows = json.loads(get(f"https://api.eia.gov/v2/seriesid/PET.{sid}.W?api_key={key}"))["response"]["data"]
+    return {r["period"]: float(r["value"]) for r in rows if r["value"] is not None}
+
+
+SOURCES = [("EIA page", from_page), ("EIA API", from_api)]
+
+
+def check(got, old):
+    """Refuse a reply that parsed but can't be right, so the next source gets a try."""
+    got = {d: v for d, v in sorted(got.items()) if d >= START}
+    if len(got) < 50:
+        raise ValueError(f"only {len(got)} weeks parsed")
+    if max(got) > (pacific_today() + dt.timedelta(days=1)).isoformat():
+        raise ValueError(f"latest week {max(got)} is in the future")
+    odd = [d for d, v in got.items() if not 1 < v < 15]
+    if odd:
+        raise ValueError(f"implausible price {got[odd[0]]} for {odd[0]}")
+    if old and max(got) < max(old):
+        raise ValueError(f"latest week {max(got)} is older than cached {max(old)}")
+    return got
+
+
+def fetch_series(sid, old):
+    """Try each source in turn; returns (prices or None, problems). Only errors that may pass
+    (timeouts, 5xx, rate limits) are retried: a 403 or a changed layout goes to the next source.
+    A source that answers but is over a week behind is kept only if no other has newer weeks."""
+    problems, best = [], None
+    for name, source in SOURCES:
+        for attempt in range(3):
+            try:
+                got = check(source(sid), old)
+                if best is None or max(got) > max(best):
+                    best = got
+                if (pacific_today() - D(max(got))).days <= 7:
+                    return best, problems
+                err = f"latest week is still {max(got)}"
+                break
+            except Exception as e:
+                err = e
+            may_pass = (err.code in (408, 429) or err.code >= 500) if isinstance(err, urllib.error.HTTPError) \
+                else isinstance(err, OSError)
+            if not may_pass or attempt == 2:
+                break
+            time.sleep(4 * (attempt + 1))
+        problems.append(f"{name}: {err}")
+    return best, problems
 
 
 def load_prices(cached):
-    """Fetch both EIA series (3 tries). Weeks already in data.json are kept if a fetch
-    comes back without them. If EIA can't be reached, fall back to the cached prices so a
-    new fill still gets built; returns (prices, failed)."""
+    """Both EIA series, merged over the weeks already in data.json. If no source answers, the
+    cached prices are used so a new fill still gets built; returns (prices, failed)."""
     eia, failed = {}, False
     for grade, sid in SERIES.items():
         old = (cached or {}).get(grade) or {}
-        got, err = None, None
-        for attempt in range(3):
-            try:
-                got = fetch_series(sid)
-                break
-            except Exception as e:      # network error or a page layout we can't parse
-                err = e
-                time.sleep(5 * (attempt + 1))
-        if got is not None and old and max(got) < max(old):
-            got, err = None, f"latest week {max(got)} is older than cached {max(old)}"
+        got, problems = fetch_series(sid, old)
+        why = "; ".join(problems)
         if got is None:
             if len(old) < 50:
-                raise SystemExit(f"EIA fetch failed for {grade} and no cached prices: {err}")
-            print(f"::warning::EIA fetch failed for {grade} ({err}); using cached prices")
+                raise SystemExit(f"No {grade} prices from any source and none cached: {why}")
+            print(f"::warning::No source worked for {grade} prices ({why}); using cached prices")
             failed, got = True, {}
+        elif problems:
+            print(f"::warning::{grade} prices were fetched, with problems ({why})")
         eia[grade] = dict(sorted({**old, **got}.items()))
     return eia, failed
 
@@ -126,6 +176,8 @@ def main():
     old = json.loads(out.read_text()) if out.exists() else {}
     eia, eia_failed = load_prices(old.get("eia"))
     keys = {g: list(s) for g, s in eia.items()}
+    newest = min(k[-1] for k in keys.values())
+    age = (pacific_today() - D(newest)).days
 
     def price(d, grade="premium"):
         """EIA price on day d: straight line between the Monday readings either side.
@@ -168,7 +220,7 @@ def main():
     # Porsche (bought Feb 21 2026, filled only on weekends). Since the Volvo arrived there is
     # no Mini, so Porsche fills are tagged directly: gallons bought / days elapsed. Before
     # that, weekend fills can't be split between Mini and Porsche, so only an upper bound.
-    as_of = max(dt.datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat(), fills[-1]["date"])
+    as_of = max(pacific_today().isoformat(), fills[-1]["date"])
     p_since = sum(f["gal"] for f in fills if f["car"] == "Porsche" and f["date"] >= VOLVO_ARRIVED)
     p_days = (D(as_of) - D(VOLVO_ARRIVED)).days + 1
     pre = [f for f in fills if MINI_PORSCHE_ERA[0] <= f["date"] < VOLVO_ARRIVED]
@@ -253,7 +305,7 @@ def main():
     }
     data = {"volvo_arrived": VOLVO_ARRIVED, "porsche_bought": PORSCHE_BOUGHT,
             "summary": summary, "fills": fills, "eia": eia}
-    if eia_failed:
+    if eia_failed and age > 7:           # a newer week is due and we couldn't get it
         data["eia_stale"] = True
     # keep the old timestamp when nothing changed, so a quiet week makes no commit
     stamp = old.pop("updated", None)
@@ -261,8 +313,10 @@ def main():
         stamp = dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
     out.write_text(json.dumps({"updated": stamp, **data}, separators=(",", ":")))
     print(json.dumps(summary, indent=1))
-    if eia_failed:
-        sys.exit("EIA prices could not be refreshed; data.json was rebuilt from cached prices.")
+    # One bad day only warns (the next scheduled run tries again). Fail once a week was missed,
+    # whether the sources are down or they answer but have stopped updating.
+    if age > MAX_AGE:
+        sys.exit(f"Newest EIA price is {age} days old ({newest}); data.json was still rebuilt.")
 
 
 if __name__ == "__main__":
