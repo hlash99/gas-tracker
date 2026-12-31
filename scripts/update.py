@@ -5,6 +5,8 @@ Gallons for a fill = amount / price, where price is, in order of preference:
   1. the pump price, if the fill has "ppg" (or "gallons"), or its note says "at $6.40/gal";
   2. EIA's San Francisco weekly average for the car's grade (premium, regular for the
      Civic), interpolated between the Monday readings either side of the fill date.
+A fill with "gallons": null is never estimated: its dollars count, its gallons stay blank, and
+the Volvo's rate leaves out the days that fill covers.
 """
 import json, os, re, statistics, sys, time, datetime as dt, bisect, urllib.error, urllib.request, pathlib
 from zoneinfo import ZoneInfo
@@ -121,6 +123,18 @@ def load_prices(cached):
     return eia, failed
 
 
+def no_gallons(f):
+    """True when the fill says outright that its gallons are unknown ("gallons": null)."""
+    return "gallons" in f and f["gallons"] is None
+
+
+def fill_to_fill(fs):
+    """(gallons, days) between consecutive fills. A fill's gallons replace what was burned since
+    the fill before it, so a fill with unknown gallons drops both its gallons and those days."""
+    known = [(b["gal"], (D(b["date"]) - D(a["date"])).days) for a, b in zip(fs, fs[1:]) if b["gal"]]
+    return sum(g for g, _ in known), sum(d for _, d in known)
+
+
 def pump_price(f):
     """Price actually paid per gallon, when the fill records it. None otherwise."""
     if f.get("gallons"):
@@ -155,9 +169,10 @@ def gal_per_30(fills, car, a, b):
 def all_cars(fills, a, b):
     """Every fuel fill in [a, b], whatever the car: needs no tagging assumptions."""
     days = (D(b) - D(a)).days + 1
-    fs = [f for f in fills if f["gal"] and a <= f["date"] <= b]
+    fs = [f for f in fills if f["car"] in FUEL_CARS and a <= f["date"] <= b]
     return {"window": [a, b], "days": days, "fills": len(fs),
-            "gal30": round(sum(f["gal"] for f in fs) / days * 30, 2),
+            "no_gal": sum(1 for f in fs if not f["gal"]),       # in the dollars, not in the gallons
+            "gal30": round(sum(f["gal"] or 0 for f in fs) / days * 30, 2),
             "usd30": round(sum(f["amount"] for f in fs) / days * 30, 2)}
 
 
@@ -197,8 +212,10 @@ def main():
         grade = GRADE.get(f["car"], "premium")
         p = price(f["date"], grade)
         row = {**f, "day": D(f["date"]).strftime("%a"), "price": p,
-               "gal": round(f["amount"] / p, 2) if fuel else None}
-        if fuel:
+               "gal": round(f["amount"] / p, 2) if fuel and not no_gallons(f) else None}
+        if fuel and no_gallons(f):
+            row["gal_unknown"] = True
+        elif fuel:
             row["grade"] = grade
             paid = pump_price(f)
             tank = TANK.get(f["car"])
@@ -212,16 +229,16 @@ def main():
     mini_season = gal_per_30(fills, "Mini", "2025-09-01", "2025-11-30")
     vf = [f for f in fills if f["car"] == "Volvo"]
     volvo = span = None
-    if len(vf) >= 2:
-        span = (D(vf[-1]["date"]) - D(vf[0]["date"])).days
-        volvo = sum(f["gal"] for f in vf[1:]) / span * 30
+    vgal, vdays = fill_to_fill(vf)
+    if vdays:
+        volvo, span = vgal / vdays * 30, vdays
     today = eia["premium"][keys["premium"][-1]]
 
     # Porsche (bought Feb 21 2026, filled only on weekends). Since the Volvo arrived there is
     # no Mini, so Porsche fills are tagged directly: gallons bought / days elapsed. Before
     # that, weekend fills can't be split between Mini and Porsche, so only an upper bound.
     as_of = max(pacific_today().isoformat(), fills[-1]["date"])
-    p_since = sum(f["gal"] for f in fills if f["car"] == "Porsche" and f["date"] >= VOLVO_ARRIVED)
+    p_since = sum(f["gal"] or 0 for f in fills if f["car"] == "Porsche" and f["date"] >= VOLVO_ARRIVED)
     p_days = (D(as_of) - D(VOLVO_ARRIVED)).days + 1
     pre = [f for f in fills if MINI_PORSCHE_ERA[0] <= f["date"] < VOLVO_ARRIVED]
     pre_days = (D(VOLVO_ARRIVED) - D(MINI_PORSCHE_ERA[0])).days
@@ -267,7 +284,7 @@ def main():
 
     # 3. Mini fills estimated above its tank size (likely a car wash on the same charge, or
     #    a station priced above the average). Capping them shows how much that could matter.
-    capped = [{**f, "gal": min(f["gal"], TANK["Mini"])} if f["car"] == "Mini" else f for f in fills]
+    capped = [{**f, "gal": min(f["gal"], TANK["Mini"])} if f["car"] == "Mini" and f["gal"] else f for f in fills]
     mini12_capped = gal_per_30(capped, "Mini", "2025-02-01", "2026-01-31")
 
     # 4. Fills with a known pump price, against EIA's average for that day and grade.
@@ -292,7 +309,7 @@ def main():
     summary = {
         "mini12_gal30": round(mini12, 2), "mini_season_gal30": round(mini_season, 2),
         "volvo_gal30": round(volvo, 2) if volvo else None,
-        "volvo_fills": len(vf), "volvo_window": [vf[0]["date"], vf[-1]["date"]] if vf else None,
+        "volvo_fills": len(vf), "volvo_no_gal": sum(1 for f in vf if not f["gal"]), "volvo_window": [vf[0]["date"], vf[-1]["date"]] if vf else None,
         "today_premium": today, "today_premium_week": keys["premium"][-1],
         "change_vs_mini12": round(volvo / mini12 - 1, 4) if volvo else None,
         "change_vs_season": round(volvo / mini_season - 1, 4) if volvo else None,

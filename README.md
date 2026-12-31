@@ -13,6 +13,8 @@ price, which removes the 2026 price spike and tank-size differences.
   note says e.g. "at $6.40/gal") the real figure is used instead of the EIA estimate, and the page reports
   how the prices paid compare with EIA's average. An unknown `car` label fails the build instead of being
   silently dropped.
+  If the gallons are unknown and shouldn't be estimated, set `"gallons": null`: the dollars still count, the
+  gallons stay blank, and the Volvo's gallons-per-30-days rate leaves out that fill and the days it covers.
 - `scripts/update.py` — fetches EIA prices, computes gallons and the summary, and writes `data.json`.
 - `.github/workflows/refresh.yml` — runs Tuesday to Thursday and whenever `fills.enc.json` changes.
 
